@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Serve513 Events</title>
+<meta name="claude:search" content="Serve513 Events is a dashboard of totals for each service day: guests, orders, items and services. Pick a day or see them all, with charts and a welcome desk intake diagram. Data is read live through the viewer's own Serve513 connector.">
+<style>
+:root{--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:16px;--cds-gap-xl:24px;--cds-pad-lg:16px;--cds-pad-xl:32px;--cds-radius:12px;--cds-font-size-caption:12px;--cds-font-size-body:16px;--cds-font-size-heading:18px;--cds-font-weight-medium:600;--cds-ease-out:cubic-bezier(.2,.8,.2,1);--cds-shadow-popover:0 8px 24px rgb(0 0 0/.18);--font-anthropic-serif:system-ui,sans-serif;--cds-chart-status-critical:#991b1b}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;font:16px/1.45 system-ui,sans-serif}
+.s5{min-height:100vh}.s5>*{width:100%;max-width:960px;margin-inline:auto}
+
+.s5{display:flex;flex-direction:column;gap:var(--cds-gap-xl)}
+.s5-hero{padding:var(--cds-pad-xl);border-radius:calc(var(--cds-radius) * 2);border:1px solid var(--color-border-line);background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--cds-chart-reference) 14%,transparent),transparent 60%),var(--color-panel)}
+.s5-h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:clamp(28px,6vw,48px);line-height:1.1;margin:0 0 var(--cds-gap-md)}
+.s5-lede{color:var(--color-fg-muted);margin:0}
+.s5-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md);margin-top:var(--cds-gap-xl)}
+.s5-kpi,.s5-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg)}
+.s5-num{display:block;font-family:var(--font-anthropic-serif);font-size:44px;line-height:1.1;font-variant-numeric:tabular-nums}
+.s5-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:var(--cds-gap-lg)}
+.s5-card h2{font-size:var(--cds-font-size-heading);margin:0 0 var(--cds-gap-md)}
+.s5-box{position:relative;min-height:240px}
+.s5-box svg{display:block;overflow:visible}
+.s5-box text{fill:var(--color-fg);font-size:var(--cds-font-size-caption)}
+.s5-box text.s5-dim{fill:var(--cds-text-secondary)}
+.s5-box text.s5-big{font-family:var(--font-anthropic-serif);font-size:30px}
+.s5-row{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);margin-top:var(--cds-gap-lg)}
+.s5-btn{font:inherit;font-size:var(--cds-font-size-body);color:var(--color-fg);background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.s5-btn[aria-pressed="true"]{border-color:var(--color-fg);font-weight:var(--cds-font-weight-medium)}
+.s5-out[aria-pressed="false"]{opacity:.4;text-decoration:line-through}
+.s5-out i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.s5-pick{cursor:pointer}
+.s5-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 10px;font-size:var(--cds-font-size-caption);display:none;z-index:2;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){
+.s5-grow{animation:s5x 900ms var(--cds-ease-out) both;transform-box:fill-box;transform-origin:left center}
+.s5-rise{animation:s5y 900ms var(--cds-ease-out) both;transform-box:fill-box;transform-origin:center bottom}
+.s5-spin{animation:s5r 900ms var(--cds-ease-out) both;transform-origin:center}
+.s5-hero{background-size:180% 180%;animation:s5drift 12s ease-in-out infinite alternate}
+.s5-kpi,.s5-card{animation:s5in 700ms var(--cds-ease-out) both;transition:translate 200ms,box-shadow 200ms}
+.s5-kpi:nth-child(2){animation-delay:100ms}.s5-kpi:nth-child(3){animation-delay:200ms}.s5-kpi:nth-child(4){animation-delay:300ms}
+.s5-kpi:hover,.s5-card:hover{translate:0 -4px;box-shadow:var(--cds-shadow-popover)}
+.s5-box rect,.s5-box path{transition:filter 150ms,opacity 200ms}
+.s5-box rect:hover,.s5-box path:hover{filter:brightness(1.2)}
+@keyframes s5x{from{transform:scaleX(0)}}@keyframes s5y{from{transform:scaleY(0)}}@keyframes s5r{from{opacity:0;transform:rotate(-90deg)}}
+@keyframes s5drift{from{background-position:0% 0%}to{background-position:100% 100%}}
+@keyframes s5in{from{opacity:0;transform:translateY(24px)}}
+}
+.s5-h1,.s5-num,.s5-box text.s5-big{font-weight:700}
+.s5-flow{list-style:none;margin:var(--cds-gap-lg) 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--cds-gap-md)}
+.s5-step{border:1px solid var(--color-border-line);border-top:4px solid var(--cds-chart-reference);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);transition:opacity 300ms}
+.s5-step b{display:block;font-size:var(--cds-font-size-heading);margin-bottom:var(--cds-gap-sm)}
+.s5-step.s5-skip{opacity:.35;border-style:dashed}
+@media (prefers-reduced-motion:no-preference){.s5-step:not(.s5-skip){animation:s5glow 4s ease-in-out infinite}.s5-step:nth-child(2){animation-delay:1s}.s5-step:nth-child(3){animation-delay:2s}.s5-step:nth-child(4){animation-delay:3s}@keyframes s5glow{10%{translate:0 -6px;box-shadow:var(--cds-shadow-popover)}30%{translate:0 0}}}
+.s5.s5-light,.s5.s5-dark{background:var(--color-bg);color:var(--color-fg);padding:var(--cds-pad-lg);border-radius:var(--cds-radius)}
+.s5.s5-light{color-scheme:light;--color-bg:#fafafa;--color-panel:#ffffff;--color-fg:#002952;--color-fg-muted:#71717a;--color-border-line:#e4e4e7;--cds-text-secondary:#71717a;--cds-surface-popover:#ffffff;--cds-border:#e4e4e7;--cds-chart-muted:#a1a1aa;--cds-chart-reference:#0369a1;--s5-c0:#002952;--s5-c1:#0ea5e9;--s5-bad:#991b1b}
+.s5.s5-dark{color-scheme:dark;--color-bg:#00142b;--color-panel:#001f3d;--color-fg:#eff6ff;--color-fg-muted:#b9ccff;--color-border-line:#003366;--cds-text-secondary:#b9ccff;--cds-surface-popover:#001f3d;--cds-border:#003366;--cds-chart-muted:#71717a;--cds-chart-reference:#38bdf8;--s5-c0:#38bdf8;--s5-c1:#7aa3ff;--s5-bad:#ef4444}
+.s5 h1,.s5 h2{color:var(--color-fg)}
+</style>
+</head>
+<body>
+<div class="s5">
+<header class="s5-hero" id="overview">
+<div class="s5-row" role="group" aria-label="Color mode" style="margin:0 0 var(--cds-gap-md);justify-content:flex-end">
+<button type="button" class="s5-btn" id="install" hidden>Install app</button>
+<button type="button" class="s5-btn" id="refresh">Refresh</button>
+<button type="button" class="s5-btn s5-mode" value="light" aria-pressed="false">Light</button>
+<button type="button" class="s5-btn s5-mode" value="dark" aria-pressed="false">Dark</button>
+</div>
+<h1 class="s5-h1">Every day of service</h1>
+<p class="s5-lede">Serve513 recorded <b data-draw="k-guests">—</b> guest visits <span data-draw="k-when">—</span>.</p>
+<div class="s5-row" role="group" aria-label="Service day" id="days">
+</div>
+<p class="s5-lede" id="status" role="status">Loading events…</p>
+<div class="s5-kpis">
+<div class="s5-kpi" id="kpi-new" data-embeddable>New guests<span class="s5-num" data-draw="k-new">—</span></div>
+<div class="s5-kpi" id="kpi-orders" data-embeddable>Orders<span class="s5-num" data-draw="k-orders">—</span></div>
+<div class="s5-kpi" id="kpi-items" data-embeddable>Items picked<span class="s5-num" data-draw="k-picked">—</span></div>
+<div class="s5-kpi" id="kpi-services" data-embeddable>Service requests<span class="s5-num" data-draw="k-req">—</span></div>
+</div>
+</header>
+<div class="s5-grid">
+<section class="s5-card" id="guests" data-embeddable><h2>Guests per service day</h2><p class="s5-lede">Press a bar to focus that day. Press it again for all days.</p><div class="s5-box" data-draw="c-days" data-source="days"></div></section>
+<section class="s5-card" id="mix" data-embeddable><h2>New and returning guests</h2><div class="s5-box" data-draw="c-mix" data-source="totals"></div></section>
+</div>
+<section class="s5-card" id="services" data-embeddable><h2>What happened to each service request</h2><div class="s5-box" data-draw="c-serv" data-source="services"></div>
+<div class="s5-row" role="group" aria-label="Outcomes shown">
+<button type="button" class="s5-btn s5-out" aria-pressed="true"><i></i>Done</button>
+<button type="button" class="s5-btn s5-out" aria-pressed="true"><i></i>In progress</button>
+<button type="button" class="s5-btn s5-out" aria-pressed="true"><i></i>Missed</button>
+<button type="button" class="s5-btn s5-out" aria-pressed="true"><i></i>Pending</button>
+</div></section>
+<div class="s5-grid">
+<section class="s5-card" id="products" data-embeddable><h2>Top items picked</h2><div class="s5-box" data-draw="c-prod" data-source="products"></div></section>
+<section class="s5-card" id="items" data-embeddable><h2>Items picked per day</h2><div class="s5-box" data-draw="c-items" data-source="days"></div><p class="s5-lede">This counts items picked. Hand-out totals aren't recorded for every day, so they aren't compared here.</p></section>
+</div>
+<section class="s5-card" id="intake" data-embeddable>
+<h2>Welcome desk intake</h2>
+<p class="s5-lede">Pick a visitor to see their path through check-in.</p>
+<div class="s5-row" role="group" aria-label="Visitor">
+<button type="button" class="s5-btn s5-who" value="new" aria-pressed="true">First visit</button>
+<button type="button" class="s5-btn s5-who" value="back" aria-pressed="false">Returning neighbor</button>
+</div>
+<div class="s5-row" role="group" aria-label="Clothing">
+<button type="button" class="s5-btn s5-cloth" value="yes" aria-pressed="true">Needs clothing</button>
+<button type="button" class="s5-btn s5-cloth" value="no" aria-pressed="false">No clothing</button>
+</div>
+<ol class="s5-flow">
+<li class="s5-step"><b>1. Identify</b>Search by name, preferred name or birthday. <span class="s5-new">No match, so create a profile. Only the name is required.</span><span class="s5-back" hidden>Pick the match and confirm the date of birth.</span></li>
+<li class="s5-step"><b>2. Services</b>Choose any combination of what today's event offers, such as showers, haircuts, clothing or hygiene.</li>
+<li class="s5-step s5-items"><b>3. Items</b>Choose clothing items and sizes. This step only happens when clothing is picked.</li>
+<li class="s5-step"><b>4. Confirm</b>Review the visit, then press Confirm &amp; send. <span class="s5-new">This saves the profile and sends the visit to the stations.</span><span class="s5-back" hidden>This sends the visit to the stations.</span></li>
+</ol>
+<p class="s5-lede s5-back" hidden>Shortcut: Reorder fills in the last visit and jumps to Confirm, or to Services if none of it is offered today.</p>
+</section>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+// @ts-check
+/** @typedef {{date:string,label:string,section:string,name:string,value:number,done:number,inProgress:number,missed:number,pending:number}} Row */
+const SERVER = 'Serve513 Connector';
+/** @type {Record<string, {status:string, data:any[]}>} */
+const store = {};
+/** @type {Record<string, (el: any) => void>} */
+const drawings = {};
+/** @type {Record<string, (...all: Row[][]) => any[]>} */
+const calcs = {};
+const dash = {
+  colors: ['#002952', '#0ea5e9'],
+  /** @param {string} id @param {{title?:string, description?:string, fn:(...all: Row[][]) => any[]}} spec */
+  calc(id, spec) { calcs[id] = spec.fn; },
+  /** @param {string} id */
+  data(id) { return store[id] ?? { status: 'loading', data: [] }; },
+  /** @param {string} name @param {(el: any) => void} [fn] */
+  draw(name, fn) {
+    if (fn) drawings[name] = fn;
+    const el = document.querySelector('[data-draw="' + name + '"]');
+    if (el && drawings[name]) drawings[name](el);
+  },
+};
+
+/** @param {any} d @param {boolean} years @returns {Row[]} */
+function toRows(d, years) {
+  const label = new Date(d.date + 'T00:00:00Z').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: years ? '2-digit' : undefined, timeZone: 'UTC' });
+  /** @param {string} section @param {string} name @param {unknown} value @param {object} [extra] @returns {Row} */
+  const row = (section, name, value, extra) => ({ date: d.date, label, section, name, value: Number(value) || 0, done: 0, inProgress: 0, missed: 0, pending: 0, ...extra });
+  const s = d.summary;
+  const rows = [row('summary', 'guests', s.clientsServed), row('summary', 'fresh', s.clientsNew), row('summary', 'returning', s.clientsReturning), row('summary', 'orders', s.orders), row('summary', 'picked', s.itemsPicked)];
+  Object.entries(d.services || {}).forEach(([n, v]) => rows.push(row('service', n, /** @type {any} */ (v).requested, /** @type {any} */ (v))).valueOf());
+  (d.products || []).forEach((/** @type {any} */ p) => rows.push(row('product', p.name, p.quantity)));
+  return rows;
+}
+
+/** @type {Record<string, string>} */
+const problems = {
+  server_not_connected: 'Connect the Serve513 Connector in Claude settings, then press Refresh.',
+  needs_reauth: 'Reconnect the Serve513 Connector in Claude settings, then press Refresh.',
+  not_in_manifest: 'This app was not allowed to use the Serve513 Connector.',
+  approval_required: 'Allow the Serve513 Connector when asked, then press Refresh.',
+};
+/** @param {string} text */
+const say = (text) => { const el = document.getElementById('status'); if (el) el.textContent = text; };
+
+/** @type {any} */
+let mcp = null;
+let busy = false;
+
+/** @param {string} tool @param {object} input @returns {Promise<any>} */
+async function read(tool, input) {
+  const result = await mcp.callTool(SERVER, tool, input);
+  const body = typeof result.payload === 'string' ? JSON.parse(result.payload) : result.payload;
+  if (!body?.data) throw Object.assign(new Error('unexpected'), { code: 'unexpected_answer' });
+  return body.data;
+}
+
+async function load() {
+  if (!mcp || busy) return;
+  busy = true;
+  say('Loading events…');
+  try {
+    const list = (await read('list_events', { limit: 50 })).days;
+    /** @type {any[]} */
+    const details = [];
+    for (let i = 0; i < list.length; i += 4) {
+      details.push(...await Promise.all(list.slice(i, i + 4).map((/** @type {any} */ d) => read('get_event', { date: d.date }))));
+    }
+    details.sort((a, b) => a.date.localeCompare(b.date));
+    const years = new Set(details.map((d) => d.date.slice(0, 4))).size > 1;
+    const inputs = details.map((d) => toRows(d, years));
+    for (const [id, fn] of Object.entries(calcs)) store[id] = { status: 'ok', data: fn(...inputs) };
+    dayButtons(inputs.map((r) => r[0].label));
+    choose('All days');
+    const newest = list.map((/** @type {any} */ d) => d.exportedAt).sort().at(-1);
+    say(newest ? 'Live. As of ' + new Date(newest).toLocaleString('en-US') + '. Totals only.' : 'No service days are published yet.');
+  } catch (error) {
+    const code = /** @type {{code?:string}} */ (error).code ?? 'unknown';
+    say(problems[code] ?? 'Could not read the events (' + code + '). Press Refresh to try again.');
+  } finally {
+    busy = false;
+  }
+}
+
+/** @param {string[]} labels */
+function dayButtons(labels) {
+  const row = document.getElementById('days');
+  if (!row) return;
+  row.replaceChildren(...['All days', ...labels].map((text) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 's5-btn s5-day';
+    b.value = text;
+    b.textContent = text;
+    b.addEventListener('click', () => choose(text));
+    return b;
+  }));
+}
+
+function start() {
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  /** @type {HTMLButtonElement|null} */ (document.querySelector('.s5-mode[value="' + (dark ? 'dark' : 'light') + '"]'))?.click();
+  document.getElementById('refresh')?.addEventListener('click', async () => {
+    await mcp?.invalidate?.().catch(() => {});
+    await load();
+  });
+  const claude = /** @type {any} */ (window).claude;
+  if (!claude) return say('Open this in Claude to see the data.');
+  claude.use('desktop').then(async (/** @type {any} */ desktop) => {
+    if ((await desktop?.install?.state()) !== 'available') return;
+    const button = document.getElementById('install');
+    if (!button) return;
+    button.hidden = false;
+    button.addEventListener('click', () => desktop.install.request());
+  }).catch(() => {});
+  claude.use('mcp').then((/** @type {any} */ api) => {
+    mcp = api;
+    if (mcp) return load();
+    say('Open this in Claude, signed in with the Serve513 Connector, to see the data.');
+  });
+}
+
+
+/** @typedef {{date:string,label:string,section:string,name:string,value:number,done:number,inProgress:number,missed:number,pending:number}} Row */
+dash.calc('days', {title: 'Totals by day', description: 'Headline totals for each day.', fn: (...all) => all.filter((r) => r.length).map((r) => {
+  const out = {label: r[0].label};
+  r.filter((x) => x.section === 'summary').forEach((x) => { out[x.name] = x.value; });
+  return out;
+})});
+dash.calc('totals', {title: 'Totals by selection', description: 'All days together, then each day.', fn: (...all) => {
+  if (!all.length) return [];
+  const total = (day, rows) => {
+    const sum = (n) => rows.filter((x) => x.section === 'summary' && x.name === n).reduce((t, x) => t + x.value, 0);
+    return {day, guests: sum('guests'), fresh: sum('fresh'), returning: sum('returning'), orders: sum('orders'), picked: sum('picked'), requested: rows.filter((x) => x.section === 'service').reduce((t, x) => t + x.value, 0)};
+  };
+  return [total('All days', all.flat()), ...all.map((r) => total(r[0].label, r))];
+}});
+dash.calc('services', {title: 'Services by outcome', description: 'Requests for all days and for each day.', fn: (...all) => {
+  const group = (day, rows) => {
+    const m = new Map();
+    rows.filter((x) => x.section === 'service').forEach((x) => {
+      const o = m.get(x.name) || {day, name: x.name, requested: 0, done: 0, inProgress: 0, missed: 0, pending: 0};
+      o.requested += x.value; o.done += x.done; o.inProgress += x.inProgress; o.missed += x.missed; o.pending += x.pending;
+      m.set(x.name, o);
+    });
+    return [...m.values()].sort((p, q) => q.requested - p.requested);
+  };
+  return [...group('All days', all.flat()), ...all.filter((r) => r.length).flatMap((r) => group(r[0].label, r))];
+}});
+dash.calc('products', {title: 'Top items', description: 'Ten most picked items, for all days and each day.', fn: (...all) => {
+  const top = (day, rows) => {
+    const m = new Map();
+    rows.filter((x) => x.section === 'product').forEach((x) => m.set(x.name, (m.get(x.name) || 0) + x.value));
+    return [...m].map(([name, quantity]) => ({day, name, quantity})).sort((p, q) => q.quantity - p.quantity).slice(0, 10);
+  };
+  return [...top('All days', all.flat()), ...all.filter((r) => r.length).flatMap((r) => top(r[0].label, r))];
+}});
+
+/** @type {string} */
+let pick = 'All days';
+/** @type {boolean[]} */
+const shown = [true, true, true, true];
+/** @type {Set<Element>} */
+const seen = new Set();
+const C = (i) => 'var(--s5-c' + i + ', ' + dash.colors[i % dash.colors.length] + ')';
+const OUT = [C(0), C(1), 'var(--s5-bad, var(--cds-chart-status-critical))', 'var(--cds-chart-muted)'];
+const nice = (s) => (s.charAt(0).toUpperCase() + s.slice(1)).replace('_', ' ');
+const ALL = ['k-guests', 'k-when', 'k-new', 'k-orders', 'k-picked', 'k-req', 'c-days', 'c-mix', 'c-serv', 'c-prod', 'c-items'];
+
+/** @param {string} next */
+function choose(next) {
+  pick = next;
+  document.querySelectorAll('.s5-day').forEach((b) => b.setAttribute('aria-pressed', String(b.value === pick)));
+  seen.clear();
+  ALL.forEach((n) => dash.draw(n));
+}
+document.querySelectorAll('.s5-out').forEach((b, i) => {
+  const key = b.querySelector('i');
+  if (key) key.setAttribute('style', 'background:' + OUT[i]);
+  b.addEventListener('click', () => {
+    shown[i] = !shown[i];
+    b.setAttribute('aria-pressed', String(shown[i]));
+    dash.draw('c-serv');
+  });
+});
+
+dash.draw('k-when', (el) => { el.textContent = pick === 'All days' ? 'across ' + dash.data('days').data.length + ' service days; a guest who came on two days counts twice' : 'on ' + pick; });
+[['k-guests', 'guests'], ['k-new', 'fresh'], ['k-orders', 'orders'], ['k-picked', 'picked'], ['k-req', 'requested']].forEach(([draw, f]) => dash.draw(draw, (el) => {
+  const g = dash.data('totals');
+  const row = g.status === 'ok' ? g.data.find((d) => d.day === pick) : undefined;
+  el.classList.toggle('dash-skeleton', g.status === 'loading');
+  const value = document.createElement('span');
+  value.textContent = row ? String(row[f]) : '—';
+  if (row) { value.dataset.source = 'totals'; value.dataset.field = f; value.dataset.where = 'day=' + pick; }
+  el.replaceChildren(value);
+}));
+
+/** Prepare an empty chart. */
+function stage(el, id, height) {
+  const g = dash.data(id);
+  el.replaceChildren();
+  el.classList.toggle('dash-skeleton', g.status === 'loading');
+  const rows = g.status === 'ok' && g.data ? (id === 'days' ? g.data : g.data.filter((d) => d.day === pick)) : [];
+  if (!rows.length) { el.textContent = g.status === 'error' ? 'This chart failed to load.' : '—'; return null; }
+  const w = Math.max(260, el.clientWidth);
+  const h = typeof height === 'function' ? height(rows) : height;
+  const svg = d3.select(el).append('svg').attr('width', w).attr('height', h).attr('role', 'img');
+  const tip = d3.select(el).append('div').attr('class', 's5-tip');
+  const first = !seen.has(el); seen.add(el);
+  const hover = (sel, text) => sel.on('pointermove pointerdown', (ev, d) => {
+    const [x, y] = d3.pointer(ev, el);
+    tip.style('display', 'block').text(text(d));
+    tip.style('left', Math.max(0, Math.min(x + 12, w - tip.node().offsetWidth)) + 'px').style('top', (y - 36) + 'px');
+  }).on('pointerleave', () => tip.style('display', 'none'));
+  return {rows, svg, w, h, hover, cls: (c) => first ? c : null};
+}
+
+function columns(el, field, unit, color) {
+  const s = stage(el, 'days', 240); if (!s) return;
+  s.svg.attr('aria-label', s.rows.map((d) => d.label + ': ' + d[field] + ' ' + unit).join(', '));
+  const x = d3.scaleBand().domain(s.rows.map((d) => d.label)).range([0, s.w]).padding(0.35);
+  const y = d3.scaleLinear().domain([0, d3.max(s.rows, (d) => d[field])]).range([s.h - 24, 24]);
+  const g = s.svg.selectAll('g').data(s.rows).join('g');
+  const toggle = (d) => choose(pick === d.label ? 'All days' : d.label);
+  const bar = g.append('rect').attr('class', (s.cls('s5-rise') || '') + ' s5-pick').attr('x', (d) => x(d.label)).attr('width', x.bandwidth()).attr('y', (d) => y(d[field])).attr('height', (d) => s.h - 24 - y(d[field])).attr('rx', 8).style('fill', color).style('opacity', (d) => pick === 'All days' || pick === d.label ? 1 : 0.3).on('click', (ev, d) => toggle(d));
+  s.hover(bar, (d) => d.label + ': ' + d[field] + ' ' + unit);
+  g.append('text').attr('x', (d) => x(d.label) + x.bandwidth() / 2).attr('y', (d) => y(d[field]) - 8).attr('text-anchor', 'middle').text((d) => d[field]);
+  g.append('text').attr('class', 's5-dim').attr('x', (d) => x(d.label) + x.bandwidth() / 2).attr('y', s.h - 6).attr('text-anchor', 'middle').text((d) => d.label);
+}
+dash.draw('c-days', (el) => columns(el, 'guests', 'guests', C(0)));
+dash.draw('c-items', (el) => columns(el, 'picked', 'items', C(1)));
+
+dash.draw('c-mix', (el) => {
+  const s = stage(el, 'totals', 240); if (!s) return;
+  const t = s.rows[0];
+  const parts = [{name: 'New', v: t.fresh, c: C(0)}, {name: 'Returning', v: t.returning, c: C(1)}];
+  s.svg.attr('aria-label', parts.map((p) => p.name + ' ' + p.v).join(', '));
+  const g = s.svg.append('g').attr('transform', 'translate(' + s.w / 2 + ',104)');
+  const arc = d3.arc().innerRadius(68).outerRadius(100).cornerRadius(6).padAngle(0.02);
+  const slices = g.append('g').attr('class', s.cls('s5-spin')).selectAll('path').data(d3.pie().sort(null).value((p) => p.v)(parts)).join('path').attr('d', arc).style('fill', (d) => d.data.c);
+  s.hover(slices, (d) => d.data.name + ': ' + d.data.v);
+  g.append('text').attr('class', 's5-big').attr('text-anchor', 'middle').attr('y', 4).text(t.guests);
+  g.append('text').attr('class', 's5-dim').attr('text-anchor', 'middle').attr('y', 24).text('guest visits');
+  parts.forEach((p, i) => {
+    const k = s.svg.append('g').attr('transform', 'translate(' + (s.w / 2 + (i ? 12 : -100)) + ',230)');
+    k.append('rect').attr('width', 10).attr('height', 10).attr('y', -9).attr('rx', 3).style('fill', p.c);
+    k.append('text').attr('x', 16).text(p.name + ' ' + p.v);
+  });
+});
+
+dash.draw('c-serv', (el) => {
+  const s = stage(el, 'services', (rows) => rows.length * 38); if (!s) return;
+  const keys = ['done', 'inProgress', 'missed', 'pending'], words = ['done', 'in progress', 'missed', 'pending'];
+  const sum = (d) => keys.reduce((t, k, i) => t + (shown[i] ? d[k] : 0), 0);
+  s.svg.attr('aria-label', s.rows.map((d) => nice(d.name) + ': ' + d.done + ' done of ' + d.requested).join(', '));
+  const left = 112, x = d3.scaleLinear().domain([0, d3.max(s.rows, sum) || 1]).range([0, s.w - left - 40]);
+  const g = s.svg.selectAll('g.r').data(s.rows).join('g').attr('class', 'r').attr('transform', (d, i) => 'translate(0,' + (i * 38) + ')');
+  g.append('text').attr('y', 20).text((d) => nice(d.name));
+  g.each(function (d) {
+    let at = left;
+    keys.forEach((key, i) => {
+      const v = d[key];
+      if (!v || !shown[i]) return;
+      const r = d3.select(this).append('rect').datum(d).attr('class', s.cls('s5-grow')).attr('x', at).attr('y', 6).attr('height', 22).attr('width', Math.max(2, x(v) - 1)).attr('rx', 4).style('fill', OUT[i]);
+      s.hover(r, () => nice(d.name) + ': ' + v + ' ' + words[i]);
+      at += x(v);
+    });
+    d3.select(this).append('text').attr('x', at + 8).attr('y', 21).text(sum(d));
+  });
+});
+
+dash.draw('c-prod', (el) => {
+  const s = stage(el, 'products', (rows) => rows.length * 32); if (!s) return;
+  s.svg.attr('aria-label', s.rows.map((d) => d.name + ' ' + d.quantity).join(', '));
+  const left = 136, x = d3.scaleLinear().domain([0, s.rows[0].quantity || 1]).range([0, s.w - left - 40]);
+  const g = s.svg.selectAll('g').data(s.rows).join('g').attr('transform', (d, i) => 'translate(0,' + (i * 32) + ')');
+  g.append('text').attr('y', 19).text((d) => d.name.length > 20 ? d.name.slice(0, 19) + '…' : d.name);
+  const bar = g.append('rect').attr('class', s.cls('s5-grow')).attr('x', left).attr('y', 6).attr('height', 18).attr('rx', 9).attr('width', (d) => x(d.quantity)).style('fill', (d, i) => C(i < 3 ? 0 : 1));
+  s.hover(bar, (d) => d.name + ': ' + d.quantity + ' picked');
+  g.append('text').attr('x', (d) => left + x(d.quantity) + 8).attr('y', 19).text((d) => d.quantity);
+});
+/** @param {string} group @param {(value: string) => void} apply */
+function wire(group, apply) {
+  const buttons = document.querySelectorAll(group);
+  buttons.forEach((b) => b.addEventListener('click', () => {
+    buttons.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    apply(b.value);
+  }));
+}
+wire('.s5-who', (who) => {
+  document.querySelectorAll('.s5-new').forEach((el) => { el.hidden = who !== 'new'; });
+  document.querySelectorAll('.s5-back').forEach((el) => { el.hidden = who !== 'back'; });
+});
+wire('.s5-mode', (mode) => {
+  document.querySelectorAll('.s5').forEach((el) => {
+    el.classList.toggle('s5-light', mode === 'light');
+    el.classList.toggle('s5-dark', mode === 'dark');
+  });
+});
+wire('.s5-cloth', (cloth) => {
+  document.querySelectorAll('.s5-items').forEach((el) => el.classList.toggle('s5-skip', cloth === 'no'));
+});
+
+start();
+</script>
+</body>
+</html>
